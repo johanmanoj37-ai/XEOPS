@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -15,6 +15,7 @@ gsap.registerPlugin(useGSAP);
 const LOGO_VIEW_W = 685;
 const LOGO_VIEW_H = 322;
 const EXIT_SCALE = 1.18;
+const INTRO_SEEN_KEY = "xeops_intro_seen";
 
 const SPOKE_BL_BOX = {
   leftRatio: 0,
@@ -57,26 +58,156 @@ function computeOffscreenTargets(logoRect: DOMRect, vw: number, vh: number) {
   };
 }
 
-export function XeopsOpening() {
+const TIMING_BY_MODE = {
+  // Overlay completes in ~1.78s (interactive at ~1.42s) for unhurried first-visit reveal.
+  overlay: {
+    logoInAt: 0.04,
+    logoInDuration: 0.44,
+    splitAt: 0.54,
+    splitDuration: 0.62,
+    brandAfterSplit: 0.14,
+    wordmarkInDuration: 0.48,
+    glyphInitialY: 170,
+    glyphDuration: 0.48,
+    glyphStagger: 0.03,
+    holdBeforeExit: "+=0.14",
+    wordmarkOutDuration: 0.22,
+    stageFadeDuration: 0.26,
+    stageFadeOverlap: "-=0.12",
+    skipDuration: 0.16,
+  },
+  route: {
+    logoInAt: 0.06,
+    logoInDuration: 0.56,
+    splitAt: 0.72,
+    splitDuration: 0.78,
+    brandAfterSplit: 0.2,
+    wordmarkInDuration: 0.62,
+    glyphInitialY: 195,
+    glyphDuration: 0.6,
+    glyphStagger: 0.036,
+    holdBeforeExit: "+=0.22",
+    wordmarkOutDuration: 0.28,
+    stageFadeDuration: 0.26,
+    stageFadeOverlap: "-=0.14",
+    skipDuration: 0.22,
+  },
+} as const;
+
+function markIntroSeen() {
+  try {
+    localStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {
+    // Ignore storage access errors in private browsing contexts
+  }
+  try {
+    delete document.documentElement.dataset.xeopsIntro;
+  } catch {
+    // Ignore dataset cleanup errors
+  }
+}
+
+export function XeopsOpening({
+  mode = "route",
+}: {
+  mode?: "route" | "overlay";
+}) {
   const router = useRouter();
   const stageRef = useRef<HTMLDivElement>(null);
   const centerLogoRef = useRef<HTMLDivElement>(null);
   const spokeBlRef = useRef<HTMLDivElement>(null);
   const spokeTrRef = useRef<HTMLDivElement>(null);
   const wordmarkWrapRef = useRef<HTMLDivElement>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const skippingRef = useRef(false);
+
+  const [dismissed, setDismissed] = useState(false);
+
+  const finishIntro = useCallback(() => {
+    skippingRef.current = true;
+    markIntroSeen();
+    if (mode === "route") {
+      router.replace("/");
+    } else {
+      if (stageRef.current) {
+        stageRef.current.style.pointerEvents = "none";
+        stageRef.current.style.display = "none";
+      }
+      setDismissed(true);
+    }
+  }, [mode, router]);
+
+  const handleSkip = useCallback(() => {
+    if (skippingRef.current) return;
+    skippingRef.current = true;
+    tlRef.current?.kill();
+
+    if (mode === "overlay" && stageRef.current) {
+      stageRef.current.style.pointerEvents = "none";
+      gsap.to(stageRef.current, {
+        opacity: 0,
+        duration: TIMING_BY_MODE.overlay.skipDuration,
+        ease: "power2.out",
+        onComplete: finishIntro,
+      });
+    } else {
+      finishIntro();
+    }
+  }, [finishIntro, mode]);
+
+  useEffect(() => {
+    if (mode !== "overlay" || dismissed) return;
+    if (document.documentElement.dataset.xeopsIntro !== "pending") return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === "Escape" ||
+        e.key === "ArrowDown" ||
+        e.key === "PageDown"
+      ) {
+        handleSkip();
+      }
+    };
+    const onDismissGesture = () => handleSkip();
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("wheel", onDismissGesture, { passive: true });
+    window.addEventListener("touchmove", onDismissGesture, { passive: true });
+    window.addEventListener("pointerdown", onDismissGesture, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("wheel", onDismissGesture);
+      window.removeEventListener("touchmove", onDismissGesture);
+      window.removeEventListener("pointerdown", onDismissGesture);
+    };
+  }, [dismissed, handleSkip, mode]);
 
   useGSAP(
     () => {
+      if (dismissed) return;
+
+      const stage = stageRef.current;
       const centerLogo = centerLogoRef.current;
       const spokeBl = spokeBlRef.current;
       const spokeTr = spokeTrRef.current;
       const wordmarkWrap = wordmarkWrapRef.current;
 
-      if (!centerLogo || !spokeBl || !spokeTr || !wordmarkWrap) {
+      if (!stage || !centerLogo || !spokeBl || !spokeTr || !wordmarkWrap) {
         return;
       }
 
-      const glyphs = gsap.utils.toArray<SVGGElement>(".xeops-glyph", wordmarkWrap);
+      if (mode === "overlay") {
+        const isPending = document.documentElement.dataset.xeopsIntro === "pending";
+        if (!isPending) {
+          return;
+        }
+        stage.style.display = "flex";
+      }
+
+      const glyphs = gsap.utils.toArray<SVGGElement>(
+        ".xeops-glyph",
+        wordmarkWrap
+      );
 
       const getTargets = () =>
         computeOffscreenTargets(
@@ -90,32 +221,41 @@ export function XeopsOpening() {
       ).matches;
 
       if (prefersReducedMotion) {
+        if (mode === "overlay") {
+          const timer = window.setTimeout(finishIntro, 0);
+          return () => window.clearTimeout(timer);
+        }
         gsap.set([spokeBl, spokeTr], { opacity: 0 });
         gsap.set(wordmarkWrap, { opacity: 1, scale: 1 });
         gsap.set(glyphs, { opacity: 1, y: 0 });
-        const timer = window.setTimeout(() => {
-          router.replace("/home");
-        }, 550);
+        const timer = window.setTimeout(finishIntro, 450);
         return () => window.clearTimeout(timer);
       }
 
       const tl = gsap.timeline({
         defaults: { overwrite: "auto" },
       });
+      tlRef.current = tl;
 
-      // Prefetch /home after router initialization so the cross-dissolve is instant
-      tl.call(() => {
-        router.prefetch("/home");
-      }, undefined, 0.8);
+      if (mode === "route") {
+        tl.call(
+          () => {
+            router.prefetch("/");
+          },
+          undefined,
+          0.3
+        );
+      }
 
-      // 1. Both spokes slice inward to form the centered logo on #000000
-      tl.addLabel("logoIn", 0.12)
+      const timing = TIMING_BY_MODE[mode];
+
+      tl.addLabel("logoIn", timing.logoInAt)
         .fromTo(
           spokeBl,
           {
             opacity: 0,
-            x: -22,
-            y: 12,
+            x: -20,
+            y: 10,
             scale: 0.94,
             clipPath: "inset(0% 100% 0% 0%)",
           },
@@ -125,7 +265,7 @@ export function XeopsOpening() {
             y: 0,
             scale: 1,
             clipPath: "inset(0% 0% 0% 0%)",
-            duration: 0.8,
+            duration: timing.logoInDuration,
             ease: "expo.out",
           },
           "logoIn"
@@ -134,8 +274,8 @@ export function XeopsOpening() {
           spokeTr,
           {
             opacity: 0,
-            x: 22,
-            y: -12,
+            x: 20,
+            y: -10,
             scale: 0.94,
             clipPath: "inset(0% 0% 0% 100%)",
           },
@@ -145,20 +285,19 @@ export function XeopsOpening() {
             y: 0,
             scale: 1,
             clipPath: "inset(0% 0% 0% 0%)",
-            duration: 0.8,
+            duration: timing.logoInDuration,
             ease: "expo.out",
           },
           "logoIn"
         )
-        // 2. Brief poised hold, then sweep out through opposite corners off-screen
-        .addLabel("split", 1.2)
+        .addLabel("split", timing.splitAt)
         .to(
           spokeBl,
           {
             x: () => getTargets().bl.x,
             y: () => getTargets().bl.y,
             scale: () => getTargets().bl.scale,
-            duration: 1.25,
+            duration: timing.splitDuration,
             ease: "power3.inOut",
           },
           "split"
@@ -169,13 +308,12 @@ export function XeopsOpening() {
             x: () => getTargets().tr.x,
             y: () => getTargets().tr.y,
             scale: () => getTargets().tr.scale,
-            duration: 1.25,
+            duration: timing.splitDuration,
             ease: "power3.inOut",
           },
           "split"
         )
-        // 3. XEOPS branding rises smoothly up as the spokes sweep off-screen
-        .addLabel("brandUp", "split+=0.36")
+        .addLabel("brandUp", `split+=${timing.brandAfterSplit}`)
         .fromTo(
           wordmarkWrap,
           {
@@ -185,7 +323,7 @@ export function XeopsOpening() {
           {
             opacity: 1,
             scale: 1,
-            duration: 0.95,
+            duration: timing.wordmarkInDuration,
             ease: "power3.out",
           },
           "brandUp"
@@ -194,30 +332,41 @@ export function XeopsOpening() {
           glyphs,
           {
             opacity: 0,
-            y: 195,
+            y: timing.glyphInitialY,
           },
           {
             opacity: 1,
             y: 0,
-            duration: 0.92,
-            stagger: 0.048,
+            duration: timing.glyphDuration,
+            stagger: timing.glyphStagger,
             ease: "power4.out",
           },
           "brandUp"
         )
-        // 4. Brief crisp hold, then smoothly fade to /home
         .to(
           wordmarkWrap,
           {
             opacity: 0,
             scale: 0.985,
-            duration: 0.48,
+            duration: timing.wordmarkOutDuration,
             ease: "power2.inOut",
-            onComplete: () => {
-              router.replace("/home");
+            onStart: () => {
+              if (mode === "overlay") {
+                stage.style.pointerEvents = "none";
+              }
             },
           },
-          "+=0.45"
+          timing.holdBeforeExit
+        )
+        .to(
+          stage,
+          {
+            opacity: 0,
+            duration: timing.stageFadeDuration,
+            ease: "power2.inOut",
+            onComplete: finishIntro,
+          },
+          timing.stageFadeOverlap
         );
 
       const handleResize = () => {
@@ -229,18 +378,29 @@ export function XeopsOpening() {
       window.addEventListener("resize", handleResize);
       return () => {
         window.removeEventListener("resize", handleResize);
+        tl.kill();
       };
     },
-    { scope: stageRef, dependencies: [router] }
+    { scope: stageRef, dependencies: [dismissed, mode, router, finishIntro] }
   );
 
+  if (mode === "overlay" && dismissed) {
+    return null;
+  }
+
+  const containerClass =
+    mode === "overlay"
+      ? "xeops-intro-curtain fixed inset-0 z-[100] flex h-dvh w-full items-center justify-center overflow-hidden bg-black select-none"
+      : "relative flex h-dvh w-full items-center justify-center overflow-hidden bg-black select-none";
+
   return (
-    <main
+    <div
       ref={stageRef}
-      className="relative flex h-dvh w-full items-center justify-center overflow-hidden bg-black select-none"
-      aria-label="XEOPS"
+      className={containerClass}
+      role={mode === "overlay" ? "presentation" : "main"}
+      aria-label="XEOPS brand introduction"
     >
-      {/* Centered Logo Lockup (initial mark geometry matching assets/logo.svg) */}
+      {/* Centered Logo Lockup */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 flex items-center justify-center"
@@ -291,14 +451,14 @@ export function XeopsOpening() {
         </div>
       </div>
 
-      {/* Centered XEOPS Branding Wordmark (assets/xeops.svg) */}
+      {/* Centered XEOPS Wordmark */}
       <div className="relative z-10 flex items-center justify-center px-6">
         <div
           ref={wordmarkWrapRef}
           style={{ opacity: 0 }}
           className="w-[min(78vw,580px)] overflow-hidden pb-1 will-change-transform"
         >
-          <h1 className="sr-only">XEOPS</h1>
+          {mode === "route" ? <h1 className="sr-only">XEOPS</h1> : null}
           <svg
             viewBox={XEOPS_WORDMARK.viewBox}
             className="block h-auto w-full overflow-visible"
@@ -317,6 +477,15 @@ export function XeopsOpening() {
           </svg>
         </div>
       </div>
-    </main>
+
+      {/* Discreet Skip Control */}
+      <button
+        type="button"
+        onClick={handleSkip}
+        className="fixed right-6 bottom-6 z-20 rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-xs font-medium tracking-wide text-white/75 transition-colors hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-white sm:right-10 sm:bottom-8"
+      >
+        Skip
+      </button>
+    </div>
   );
 }
