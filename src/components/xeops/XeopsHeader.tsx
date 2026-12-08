@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { NAV_LINKS } from "@/components/xeops/xeops-data";
-import { SCOPUS_REPO_URL, ZEON_APP_URL } from "@/lib/seo-config";
+import { SCOPUS_REPO_URL } from "@/lib/seo-config";
 import {
   IconArrowRight,
   IconClose,
@@ -77,17 +77,6 @@ export function XeopsHeader() {
           })}
         </nav>
 
-        {/* Right Desktop Direct Subdomain Link */}
-        <div className="hidden items-center md:flex">
-          <a
-            href={ZEON_APP_URL}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-4 py-1.5 text-xs font-medium text-white transition-colors hover:border-white/45 hover:bg-white/[0.12]"
-          >
-            <span>ZEON</span>
-            <IconArrowRight className="h-3.5 w-3.5" />
-          </a>
-        </div>
-
         {/* Mobile Menu Button */}
         <div className="flex items-center md:hidden">
           <button
@@ -144,13 +133,6 @@ export function XeopsHeader() {
               })}
 
               <div className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-4">
-                <a
-                  href={ZEON_APP_URL}
-                  className="flex items-center justify-between rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-medium text-white"
-                >
-                  <span>ZEON — zeon.xeops.in</span>
-                  <IconArrowRight className="h-3.5 w-3.5" />
-                </a>
                 <a
                   href={SCOPUS_REPO_URL}
                   target="_blank"
