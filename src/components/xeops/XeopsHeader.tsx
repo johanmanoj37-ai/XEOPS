@@ -33,7 +33,7 @@ export function XeopsHeader() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#0A0D0D]/95 backdrop-blur-xl">
-      <div className="mx-auto flex h-[74px] w-full max-w-6xl items-center justify-between px-6 sm:px-10 lg:px-16">
+      <div className="flex h-[74px] w-full items-center justify-between px-6 sm:px-10 lg:px-16">
         {/* Brand Logo */}
         <Link
           href="/"
@@ -118,7 +118,7 @@ export function XeopsHeader() {
           >
             <nav
               aria-label="Mobile Navigation"
-              className="mx-auto flex max-w-6xl flex-col gap-1 px-6 py-5"
+              className="flex w-full flex-col gap-1 px-6 py-5 sm:px-10"
             >
               {NAV_LINKS.map((item) => {
                 const isActive = isNavLinkActive(pathname, item.href);

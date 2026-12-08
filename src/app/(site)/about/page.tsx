@@ -81,7 +81,7 @@ export default function AboutPage() {
       <JsonLd data={jsonLd} />
 
       <section className="min-h-[calc(100dvh-74px-140px)] w-full px-6 pt-16 pb-24 sm:px-10 sm:pt-24 sm:pb-32 lg:px-16">
-        <div className="mx-auto max-w-6xl">
+        <div className="w-full">
           {/* Header Block */}
           <div className="grid grid-cols-1 gap-10 border-b border-black/10 pb-14 lg:grid-cols-12">
             <div className="lg:col-span-7">

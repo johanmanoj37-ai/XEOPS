@@ -76,7 +76,7 @@ export default function ContactPage() {
     <div className="w-full">
       <JsonLd data={jsonLd} />
 
-      <section className="mx-auto max-w-6xl px-6 pt-16 pb-24 sm:px-10 sm:pt-24 lg:px-16">
+      <section className="w-full px-6 pt-16 pb-24 sm:px-10 sm:pt-24 lg:px-16">
         <div className="max-w-3xl">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0D7A77]">
             Contact &amp; Grievance Redressal

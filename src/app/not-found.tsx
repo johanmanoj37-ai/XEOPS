@@ -6,7 +6,7 @@ import { IconArrowRight } from "@/components/xeops/XeopsIcons";
 export default function NotFound() {
   return (
     <XeopsShell>
-      <section className="mx-auto flex min-h-[calc(100dvh-74px-240px)] max-w-6xl flex-col justify-center px-6 py-24 sm:px-10 lg:px-16">
+      <section className="flex min-h-[calc(100dvh-74px-240px)] w-full flex-col justify-center px-6 py-24 sm:px-10 lg:px-16">
         <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#6E7779]">
           404 · Page Not Found
         </p>

@@ -18,7 +18,7 @@ const SOCIAL_LINKS = [
 export function XeopsFooter() {
   return (
     <footer className="relative z-10 border-t border-black/10 bg-white">
-      <div className="mx-auto w-full max-w-6xl px-6 py-14 sm:px-10 lg:px-16">
+      <div className="w-full px-6 py-14 sm:px-10 lg:px-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Summary */}
           <div className="md:col-span-4">

@@ -50,7 +50,7 @@ export default function TermsPage() {
     <div className="w-full">
       <JsonLd data={jsonLd} />
 
-      <div className="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:px-8 sm:pt-24 sm:pb-32">
+      <div className="w-full px-6 pt-16 pb-24 sm:px-10 sm:pt-24 sm:pb-32 lg:px-16">
         <Link
           href="/"
           className="group inline-flex items-center gap-1.5 text-xs font-medium text-[#6E7779] transition-colors hover:text-[#0A0D0D]"

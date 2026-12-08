@@ -13,7 +13,7 @@ export function HomeLanding() {
   return (
     <div className="w-full">
       {/* ── Above-the-Fold Hero: Preserved Statement, Signature & Product String ── */}
-      <section className="mx-auto flex min-h-[calc(100dvh-74px)] w-full max-w-6xl flex-col justify-between px-6 pt-16 pb-12 sm:px-10 sm:pt-24 sm:pb-14 lg:px-16 lg:pt-28">
+      <section className="flex min-h-[calc(100dvh-74px)] w-full flex-col justify-between px-6 pt-16 pb-12 sm:px-10 sm:pt-24 sm:pb-14 lg:px-16 lg:pt-28">
         <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
           {/* Left Column: Preserved Tagline, Signature & Founder */}
           <div className="max-w-3xl flex-1 text-left">
@@ -108,7 +108,7 @@ export function HomeLanding() {
         aria-labelledby="overview-heading"
         className="border-t border-black/10 bg-[#F7F8F8]/70"
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 py-20 sm:px-10 lg:grid-cols-12 lg:gap-14 lg:px-16 lg:py-24">
+        <div className="grid w-full grid-cols-1 gap-8 px-6 py-20 sm:px-10 lg:grid-cols-12 lg:gap-14 lg:px-16 lg:py-24">
           <div className="lg:col-span-5">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0D7A77]">
               Corporate Profile
@@ -144,7 +144,7 @@ export function HomeLanding() {
         aria-labelledby="products-heading"
         className="border-t border-black/10 bg-white"
       >
-        <div className="mx-auto max-w-6xl px-6 py-20 sm:px-10 lg:px-16 lg:py-24">
+        <div className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24">
           <div className="flex flex-col items-start justify-between gap-4 border-b border-black/10 pb-8 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0D7A77]">

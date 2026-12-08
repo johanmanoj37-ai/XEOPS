@@ -117,7 +117,7 @@ export default function ZeonProductPage() {
     <div className="w-full">
       <JsonLd data={jsonLd} />
 
-      <section className="mx-auto max-w-6xl px-6 pt-12 pb-24 sm:px-10 sm:pt-16 lg:px-16">
+      <section className="w-full px-6 pt-12 pb-24 sm:px-10 sm:pt-16 lg:px-16">
         {/* Breadcrumb */}
         <Link
           href="/products"
