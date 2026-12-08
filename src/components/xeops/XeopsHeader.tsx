@@ -33,7 +33,7 @@ export function XeopsHeader() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#0A0D0D]/95 backdrop-blur-xl">
-      <div className="flex h-[74px] w-full items-center justify-between px-6 sm:px-10 lg:px-16">
+      <div className="relative flex h-[74px] w-full items-center justify-between px-6 sm:px-10 lg:px-16">
         {/* Brand Logo */}
         <Link
           href="/"
@@ -49,7 +49,7 @@ export function XeopsHeader() {
         {/* Desktop Nav Links (Centered) */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden items-center gap-8 md:flex"
+          className="hidden items-center gap-8 md:absolute md:left-1/2 md:flex md:-translate-x-1/2"
         >
           {NAV_LINKS.map((item) => {
             const isActive = isNavLinkActive(pathname, item.href);
